@@ -54,9 +54,17 @@ export default function Dashboard() {
 
         {/* Restaurant List */}
         <section className="mb-12">
-          <h3 className="text-2xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-            🍽️ Available Restaurants
-          </h3>
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+              🍽️ Available Restaurants
+            </h3>
+            <Link
+              to="/scan"
+              className="py-2 px-4 text-sm bg-gradient-to-r from-purple-500 to-purple-600 text-white font-semibold rounded-xl shadow-md hover:scale-105 transition-transform duration-200"
+            >
+              📷 Scan QR
+            </Link>
+          </div>
           <div className="bg-gradient-to-br from-yellow-50 to-orange-50 rounded-2xl p-6 shadow-inner border border-yellow-200">
             <RestaurantList />
           </div>

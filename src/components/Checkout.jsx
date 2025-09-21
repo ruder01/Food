@@ -11,53 +11,78 @@ export default function Checkout() {
 
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
-  const placeOrder = async () => {
-    if (cart.length === 0) {
-      setMessage('Your cart is empty!');
+  // Razorpay Payment Handler
+  const openRazorpay = async () => {
+    if (!window.Razorpay) {
+      alert("Razorpay SDK not loaded!");
       return;
     }
 
+    const options = {
+      key: "rzp_test_xxxxxxxxxxxx", // Replace with your Razorpay Test Key ID
+      amount: total * 100,
+      currency: "INR",
+      name: "Food Ordering App",
+      description: "Order Payment",
+      image: "https://cdn-icons-png.flaticon.com/512/3075/3075977.png",
+      handler: async function (response) {
+        console.log("Payment Success:", response);
+        await placeOrder(response.razorpay_payment_id);
+      },
+      prefill: {
+        name: "Your Customer",
+        email: "customer@example.com",
+        contact: "9999999999",
+      },
+      theme: {
+        color: "#F97316",
+      },
+    };
+
+    const rzp = new window.Razorpay(options);
+    rzp.open();
+  };
+
+  // Save order in Supabase after successful payment
+  const placeOrder = async (paymentId) => {
     try {
       setLoading(true);
-      setMessage('Placing your order... 🍴');
+      setMessage("Placing your order... 🍴");
 
-      // 1. Get current user
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User not authenticated');
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated");
 
-      // 2. Insert order
       const { data: orderData, error: orderError } = await supabase
-        .from('orders')
-        .insert({ user_id: user.id, total_price: total })
+        .from("orders")
+        .insert({ user_id: user.id, total_price: total, payment_id: paymentId })
         .select()
         .single();
 
       if (orderError) throw orderError;
       const orderId = orderData.id;
 
-      // 3. Insert items
-      const orderItemsToInsert = cart.map(item => ({
+      const orderItemsToInsert = cart.map((item) => ({
         order_id: orderId,
         food_item_id: item.id,
         quantity: item.quantity,
       }));
 
       const { error: itemsError } = await supabase
-        .from('order_items')
+        .from("order_items")
         .insert(orderItemsToInsert);
 
       if (itemsError) throw itemsError;
 
-      // 4. Clear cart + navigate
       clearCart();
-      setMessage('✅ Order placed successfully!');
+      setMessage("✅ Payment successful & order placed!");
       setTimeout(() => {
-        navigate('/');
+        navigate("/");
       }, 2000);
-
     } catch (error) {
       setMessage(`Error placing order: ${error.message}`);
-      console.error('Order placement failed:', error);
+      console.error("Order placement failed:", error);
     } finally {
       setLoading(false);
     }
@@ -83,13 +108,14 @@ export default function Checkout() {
         ) : (
           <>
             <ul className="space-y-4">
-              {cart.map(item => (
+              {cart.map((item) => (
                 <li
                   key={item.id}
                   className="flex justify-between items-center p-4 bg-gray-50 rounded-lg shadow-sm border border-gray-200"
                 >
                   <span className="text-lg font-medium text-gray-800">
-                    {item.name} <span className="text-gray-500">x {item.quantity}</span>
+                    {item.name}{" "}
+                    <span className="text-gray-500">x {item.quantity}</span>
                   </span>
                   <span className="text-lg font-bold text-green-600">
                     ₹{(item.price * item.quantity).toFixed(2)}
@@ -105,20 +131,31 @@ export default function Checkout() {
               <span className="text-green-600">₹{total.toFixed(2)}</span>
             </div>
 
+            {/* Pay Button */}
             <button
-              onClick={placeOrder}
+              onClick={openRazorpay}
               disabled={loading}
               className="w-full py-3 px-4 bg-gradient-to-r from-orange-500 to-red-500 text-white font-semibold rounded-xl shadow-lg hover:scale-105 transition-transform duration-200 focus:outline-none focus:ring-2 focus:ring-orange-400 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Processing...' : 'Place Order'}
+              {loading ? "Processing..." : "Pay & Place Order"}
             </button>
+
+            {/* Back to Dashboard always visible */}
+            <Link
+              to="/"
+              className="block text-center mt-4 py-2 px-4 bg-gray-200 text-gray-800 font-medium rounded-lg shadow hover:bg-gray-300 transition"
+            >
+              ← Back to Dashboard
+            </Link>
           </>
         )}
 
         {message && (
           <p
             className={`mt-4 text-center text-sm font-medium ${
-              message.startsWith('Error') ? 'text-red-500' : 'text-green-600'
+              message.startsWith("Error")
+                ? "text-red-500"
+                : "text-green-600"
             }`}
           >
             {message}

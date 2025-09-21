@@ -7,6 +7,7 @@ import Dashboard from './components/Dashboard';
 import Checkout from './components/Checkout';
 import Profile from "./components/Profile";
 import './index.css' 
+import QRScanner from './components/QRScanner';
 
 function App() {
   const [session, setSession] = useState(null);
@@ -28,6 +29,7 @@ function App() {
         <Route path="/restaurant/:id" element={<RestaurantMenu />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/scan" element={<QRScanner/>} /> 
 
       </Routes>
     </div>
