@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 
 // 1. Create the Context
 const CartContext = createContext();
@@ -10,7 +10,20 @@ export const useCart = () => {
 
 // 3. Create a Provider component to wrap our app
 export const CartProvider = ({ children }) => {
-  const [cart, setCart] = useState([]);
+  // Load cart data from localStorage, or set an empty array if it doesn't exist
+  const [cart, setCart] = useState(() => {
+    const storedCart = localStorage.getItem('cart');
+    return storedCart ? JSON.parse(storedCart) : [];
+  });
+
+  // Save cart to localStorage whenever it changes
+  useEffect(() => {
+    if (cart.length > 0) {
+      localStorage.setItem('cart', JSON.stringify(cart));
+    } else {
+      localStorage.removeItem('cart'); // Remove if cart is empty
+    }
+  }, [cart]);
 
   const addItem = (item) => {
     setCart((prevCart) => {
@@ -37,7 +50,10 @@ export const CartProvider = ({ children }) => {
     cart,
     addItem,
     removeItem,
-    clearCart: () => setCart([]),
+    clearCart: () => {
+      setCart([]);
+      localStorage.removeItem('cart'); // Also remove from localStorage when clearing
+    },
   };
 
   return (
